@@ -1,6 +1,6 @@
 # Self-Hosted Multi-GPU LLM Inference Server
 
-An OpenAI-compatible `llama.cpp` server running a **27B model across a Tesla M40 + RTX 3060**, tuned for throughput — including a **custom CUDA build to run on Maxwell-class hardware** the upstream project assumes bf16 support for. Serves every agent and pipeline in my homelab.
+A case study of an OpenAI-compatible `llama.cpp` server serving a quantized 27B model. The tests compared layer splitting across a Tesla M40 and RTX 3060 with model placement on the RTX 3060.
 
 > **The problem it solves:** hosted LLM APIs are metered and rate-limited. Self-hosting means free-at-the-margin inference for always-on agents (sales bot, voice AI, autonomous operator) — but the cheap GPUs that make it affordable (Tesla M40) don't work out of the box.
 
@@ -11,7 +11,7 @@ The Tesla M40 is Maxwell (compute capability **5.2**) — no fast FP16, and mode
 - Understand the card's real ceiling: M40 FP16 is slow; it's bandwidth-bound, not compute-bound, for token generation.
 
 ## The throughput finding
-Naively splitting layers across both cards is *slower*, not faster. With `--split-mode layer` the GPUs run **sequentially**, so the M40 becomes a bottleneck. The win:
+Splitting layers across both cards was slower in the tested configuration. With `--split-mode layer` the GPUs run **sequentially**, so the M40 becomes a bottleneck. The win:
 
 - Put **zero layers on the M40** and run the quantized model on the faster 3060 alone (`--tensor-split 1,0`).
 - Add `--parallel 4` for concurrent-request throughput.
